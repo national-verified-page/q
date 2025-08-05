@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🎮 Mega Quiz Hub</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to right, #00c6ff, #0072ff);
+      color: white;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    body.dark-mode {
+      background: linear-gradient(to right, #1c1c1c, #2d2d2d);
+      color: #f0f0f0;
+    }
+
+    .top-buttons {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      gap: 10px;
+      z-index: 1000;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      font-size: 1.2rem;
+      border: none;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.4);
+      transform: scale(1.1);
+    }
+
+    body.dark-mode .icon-btn {
+      background: rgba(255, 255, 255, 0.15);
+      color: white;
+    }
+
+    .container {
+      text-align: center;
+      padding: 30px;
+      max-width: 600px;
+      margin: auto;
+    }
+
+    h1, h2 {
+      margin: 20px 0;
+    }
+
+    .menu-btn, .answer-btn, #next-btn {
+      background: white;
+      color: #333;
+      padding: 12px;
+      margin: 10px auto;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: 0.3s ease;
+      display: block;
+      width: 80%;
+    }
+
+    .menu-btn:hover, .answer-btn:hover, #next-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .hide {
+      display: none;
+    }
+
+    .btn-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .correct { background-color: #4caf50 !important; color: white; }
+    .wrong { background-color: #f44336 !important; color: white; }
+
+    #next-btn {
+      background-color: #ff4081;
+      color: white;
+      width: 100px;
+      font-size: 0.9rem;
+    }
+
+    #timer {
+      font-size: 1.2em;
+      margin: 10px 0;
+    }
+
+    #leaderboard ul {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0;
+    }
+
+    #leaderboard li {
+      background: rgba(255,255,255,0.1);
+      padding: 5px;
+      border-radius: 5px;
+      margin: 3px 0;
+    }
+
+    #player-name-container {
+      margin-bottom: 20px;
+    }
+
+    #player-name {
+      padding: 10px;
+      font-size: 1rem;
+      width: 80%;
+      border-radius: 5px;
+      border: none;
+    }
+
+    #share-text {
+      margin: 20px 0;
+      font-style: italic;
+    }
+
+    #share-btn {
+      margin-top: 10px;
+      padding: 10px;
+      background: #fff;
+      color: #333;
+      border-radius: 5px;
+      border: none;
+      cursor: pointer;
+    }
+
+    #share-btn:hover {
+      transform: scale(1.05);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 🎛️ Top Right Buttons -->
+  <div class="top-buttons">
+    <button id="mute-btn" class="icon-btn">🔊</button>
+    <button id="theme-btn" class="icon-btn">🌙</button>
+  </div>
+
+  <div class="container">
+
+    <!-- 🎵 Background Music -->
+    <audio id="bg-music" loop>
+      <source src="1.mp3" type="audio/mpeg">
+      Your browser does not support the audio element.
+    </audio>
+
+    <!-- 🔤 Player Name Input -->
+    <div id="player-name-container">
+      <input type="text" id="player-name" placeholder="Enter your name..." />
+    </div>
+
+    <!-- 🧭 Main Menu -->
+    <div id="main-menu">
+      <h1>🎯 Choose a Quiz</h1>
+      <button class="menu-btn" onclick="startQuiz('general')">🧠 General Knowledge</button>
+      <button class="menu-btn" onclick="startQuiz('tech')">💻 Technology</button>
+      <button class="menu-btn" onclick="startQuiz('fun')">🎉 Fun Facts</button>
+      <button class="menu-btn" onclick="startQuiz('relationship')">❤️ Relationship</button>
+      <button class="menu-btn" onclick="startQuiz('business')">📈 Business</button>
+    </div>
+
+    <!-- ❓ Quiz Container -->
+    <div id="quiz-container" class="hide">
+      <h2 id="quiz-title">Quiz</h2>
+      <div id="timer">⏱️ Time left: <span id="time">10</span>s</div>
+      <h3 id="question">Question</h3>
+      <div id="answer-buttons" class="btn-grid"></div>
+      <button id="next-btn" class="hide">Next</button>
+    </div>
+
+    <!-- 🧾 Score + Share -->
+    <div id="score-screen" class="hide">
+      <h2>✅ Your Score: <span id="score"></span></h2>
+      <h3>🏆 Leaderboard (<span id="category-name"></span>)</h3>
+      <div id="leaderboard"></div>
+      <div id="share-text"></div>
+      <button id="share-btn">🔗 Copy Shareable Result</button>
+      <button class="menu-btn" onclick="goToMenu()">Back to Menu</button>
+    </div>
+
+  </div>
+
+  <!-- 🎯 JavaScript Logic -->
+  <script>
+    const questions = {
+      general: [
+        { question: "Capital of France?", answers: ["Paris", "Rome", "Berlin", "Madrid"], correct: 0 },
+        { question: "How many continents?", answers: ["5", "6", "7", "8"], correct: 2 },
+        { question: "Red Planet?", answers: ["Mars", "Venus", "Jupiter", "Saturn"], correct: 0 },
+        { question: "Largest ocean?", answers: ["Atlantic", "Indian", "Arctic", "Pacific"], correct: 3 },
+        { question: "Fastest land animal?", answers: ["Lion", "Cheetah", "Tiger", "Leopard"], correct: 1 },
+      ],
+      tech: [
+        { question: "What is HTML?", answers: ["HyperText Markup Language", "Code", "AI", "Script"], correct: 0 },
+        { question: "CSS is used for?", answers: ["Structure", "Database", "Styling", "Debugging"], correct: 2 },
+        { question: "Which is JS framework?", answers: ["Laravel", "React", "Flask", "Django"], correct: 1 },
+        { question: "RAM stands for?", answers: ["Read Access Memory", "Random Access Memory", "Run After Memory", "Read After Memory"], correct: 1 },
+        { question: "Fastest programming language?", answers: ["Python", "C", "Ruby", "JS"], correct: 1 }
+      ],
+      fun: [
+        { question: "Animal that sleeps standing up?", answers: ["Cat", "Dog", "Horse", "Monkey"], correct: 2 },
+        { question: "Colors in rainbow?", answers: ["5", "6", "7", "8"], correct: 2 },
+        { question: "Fruit that floats?", answers: ["Banana", "Apple", "Grapes", "Mango"], correct: 1 },
+        { question: "National bird of USA?", answers: ["Eagle", "Parrot", "Swan", "Crow"], correct: 0 },
+        { question: "Tallest building in world?", answers: ["Shanghai Tower", "Burj Khalifa", "Empire State", "Taipei 101"], correct: 1 }
+      ],
+      relationship: [
+        { question: "Best way to build trust?", answers: ["Ignore", "Lie", "Honesty", "Avoid"], correct: 2 },
+        { question: "Good communication is?", answers: ["Shouting", "Silent", "Effective", "Ignoring"], correct: 2 },
+        { question: "Key to lasting love?", answers: ["Money", "Looks", "Respect", "Jealousy"], correct: 2 },
+        { question: "Should you listen?", answers: ["No", "Sometimes", "Always", "Rarely"], correct: 2 },
+        { question: "Important in a relationship?", answers: ["Trust", "Lies", "Distance", "Judgment"], correct: 0 }
+      ],
+      business: [
+        { question: "CEO of Tesla?", answers: ["Jeff Bezos", "Elon Musk", "Tim Cook", "Sundar Pichai"], correct: 1 },
+        { question: "Business plan includes?", answers: ["Vision", "Dreams", "Secrets", "Excuses"], correct: 0 },
+        { question: "Startup is?", answers: ["Large Corp", "New business", "Franchise", "Old brand"], correct: 1 },
+        { question: "Marketing means?", answers: ["Selling", "Spending", "Saving", "Ignoring"], correct: 0 },
+        { question: "Popular business model?", answers: ["NFTs", "Dropshipping", "Coding", "Mining"], correct: 1 }
+      ]
+    };
+
+    let currentQuiz = [];
+    let currentIndex = 0;
+    let score = 0;
+    let timer;
+    let timeLeft = 10;
+    let currentCategory = '';
+
+    const menu = document.getElementById('main-menu');
+    const quizContainer = document.getElementById('quiz-container');
+    const scoreScreen = document.getElementById('score-screen');
+    const questionEl = document.getElementById('question');
+    const answerButtons = document.getElementById('answer-buttons');
+    const nextBtn = document.getElementById('next-btn');
+    const scoreEl = document.getElementById('score');
+    const quizTitle = document.getElementById('quiz-title');
+    const timeDisplay = document.getElementById('time');
+    const categoryName = document.getElementById('category-name');
+    const leaderboard = document.getElementById('leaderboard');
+    const bgMusic = document.getElementById('bg-music');
+    const muteBtn = document.getElementById('mute-btn');
+    const themeBtn = document.getElementById('theme-btn');
+    const shareText = document.getElementById('share-text');
+    const shareBtn = document.getElementById('share-btn');
+    const playerNameInput = document.getElementById('player-name');
+
+    muteBtn.onclick = () => {
+      bgMusic.muted = !bgMusic.muted;
+      muteBtn.textContent = bgMusic.muted ? "🔇" : "🔊";
+    };
+
+    themeBtn.onclick = () => {
+      document.body.classList.toggle("dark-mode");
+      themeBtn.textContent = document.body.classList.contains("dark-mode") ? "☀️" : "🌙";
+    };
+
+    function startQuiz(category) {
+      if (!playerNameInput.value.trim()) {
+        alert("Please enter your name to start.");
+        return;
+      }
+
+      bgMusic.play().catch(e => console.log("Music autoplay blocked:", e));
+
+      currentCategory = category;
+      currentQuiz = questions[category];
+      currentIndex = 0;
+      score = 0;
+      menu.classList.add('hide');
+      scoreScreen.classList.add('hide');
+      quizContainer.classList.remove('hide');
+      quizTitle.textContent = `Quiz: ${capitalize(category)}`;
+      showQuestion();
+    }
+
+    function showQuestion() {
+      resetState();
+      const q = currentQuiz[currentIndex];
+      questionEl.textContent = q.question;
+      q.answers.forEach((ans, idx) => {
+        const btn = document.createElement('button');
+        btn.classList.add('answer-btn');
+        btn.textContent = ans;
+        if (idx === q.correct) btn.dataset.correct = true;
+        btn.onclick = selectAnswer;
+        answerButtons.appendChild(btn);
+      });
+
+      startTimer();
+    }
+
+    function resetState() {
+      clearInterval(timer);
+      nextBtn.classList.add('hide');
+      while (answerButtons.firstChild) {
+        answerButtons.removeChild(answerButtons.firstChild);
+      }
+    }
+
+    function startTimer() {
+      timeLeft = 10;
+      timeDisplay.textContent = timeLeft;
+      timer = setInterval(() => {
+        timeLeft--;
+        timeDisplay.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          nextBtn.classList.remove('hide');
+        }
+      }, 1000);
+    }
+
+    function selectAnswer(e) {
+      clearInterval(timer);
+      const selected = e.target;
+      const correct = selected.dataset.correct === 'true';
+      if (correct) score++;
+      Array.from(answerButtons.children).forEach(btn => {
+        btn.disabled = true;
+        if (btn.dataset.correct === 'true') btn.classList.add('correct');
+        else btn.classList.add('wrong');
+      });
+      nextBtn.classList.remove('hide');
+    }
+
+    nextBtn.onclick = () => {
+      currentIndex++;
+      if (currentIndex < currentQuiz.length) showQuestion();
+      else showScore();
+    };
+
+    function showScore() {
+      quizContainer.classList.add('hide');
+      scoreScreen.classList.remove('hide');
+      scoreEl.textContent = `${score} / ${currentQuiz.length}`;
+      categoryName.textContent = capitalize(currentCategory);
+      leaderboard.innerHTML = `<ul><li>${playerNameInput.value}: ${score}</li></ul>`;
+      shareText.textContent = `I scored ${score}/${currentQuiz.length} in the ${capitalize(currentCategory)} quiz!`;
+    }
+
+    shareBtn.onclick = () => {
+      navigator.clipboard.writeText(shareText.textContent)
+        .then(() => alert("Copied to clipboard!"))
+        .catch(() => alert("Failed to copy."));
+    };
+
+    function goToMenu() {
+      scoreScreen.classList.add('hide');
+      menu.classList.remove('hide');
+    }
+
+    function capitalize(str) {
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+  </script>
+</body>
+</html>
